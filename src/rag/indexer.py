@@ -73,9 +73,20 @@ class DocumentIndexer:
             raise ValueError("Legacy/alternate collections are not supported")
         self.docs_dir = Path(docs_dir or REPOSITORY_ROOT / "data/documents").resolve()
         self.catalog_path, self.repository_root = catalog_path, repository_root
+        # PersistentClient also accepts HTTP backends through Chroma's settings.
+        settings = Settings(anonymized_telemetry=False)
+        if (
+            settings.chroma_api_impl != "chromadb.api.rust.RustBindingsAPI"
+            or settings.chroma_server_host is not None
+            or settings.chroma_server_http_port is not None
+        ):
+            raise ValueError(
+                "SafeTask requires embedded ChromaDB. Use the default local backend "
+                "and remove Chroma server host and port overrides."
+            )
         self.client = chromadb.PersistentClient(
             path=str(db_dir or REPOSITORY_ROOT / "data/chroma_db"),
-            settings=Settings(anonymized_telemetry=False),
+            settings=settings,
         )
         self.embedding_fn = embedding_function or embedding_functions.DefaultEmbeddingFunction()
 
