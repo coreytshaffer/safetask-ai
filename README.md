@@ -52,7 +52,8 @@ A full facility surveillance operations platform with policy ingestion, evidence
    ```
 4. Install the SafeTask and FieldAware dependencies for the dashboard:
    ```bash
-   python -m pip install -r requirements-safetask.txt -r requirements-fieldaware.txt
+   python -m pip install --index-url https://pypi.org/simple -r requirements-safetask.txt -r requirements-fieldaware.txt "chromadb==1.5.9"
+   python -m pip check
    ```
 5. Start your local LLM server (e.g., LM Studio) on `http://127.0.0.1:1234/v1`.
 6. Start the FastAPI backend from the repository root:
@@ -60,6 +61,24 @@ A full facility surveillance operations platform with policy ingestion, evidence
    python src/cli.py serve
    ```
 7. Open [SafeTask](http://127.0.0.1:8000/safetask) in your web browser.
+
+### Embedded ChromaDB
+
+Indexing and retrieval use Chroma's default in-process Rust backend and store
+the index in `data/chroma_db`. Use the dashboard command above to serve SafeTask.
+Leave `CHROMA_API_IMPL` at its default and unset `CHROMA_SERVER_HOST` and
+`CHROMA_SERVER_HTTP_PORT` in the environment and in `.env`.
+
+For provenance verification, use a separate clean environment:
+
+```bash
+python -m pip install --index-url https://pypi.org/simple -r requirements-provenance.txt
+python -m pip check
+```
+
+Record the version reported by `python -m pip show chromadb` in each profile. Version `1.5.9` is the
+interim embedded baseline. [CR-ST-036](docs/change/requests/CR-ST-036-chromadb-embedded-only.md)
+defines the evidence required to adopt a fixed standard-PyPI release.
 
 ## Validation
 

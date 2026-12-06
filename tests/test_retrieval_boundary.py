@@ -30,6 +30,50 @@ def rig(tmp_path, no_network):
     return source, catalog, DocumentIndexer(**kwargs), DocumentRetriever(**kwargs)
 
 
+@pytest.mark.parametrize("client_class", [DocumentIndexer, DocumentRetriever])
+@pytest.mark.parametrize(("key", "value"), [
+    ("CHROMA_API_IMPL", "chromadb.api.fastapi.FastAPI"),
+    ("CHROMA_API_IMPL", "chromadb.api.async_fastapi.AsyncFastAPI"),
+    ("CHROMA_API_IMPL", "example.UnknownBackend"),
+    ("CHROMA_SERVER_HOST", "localhost"),
+    ("CHROMA_SERVER_HTTP_PORT", "8000"),
+])
+def test_remote_configuration_refused_before_client(client_class, key, value, tmp_path, monkeypatch, no_network):
+    monkeypatch.setenv(key, value)
+    monkeypatch.setattr("rag.indexer.chromadb.PersistentClient",
+                        lambda **kwargs: pytest.fail("Chroma client opened before configuration check"))
+    with pytest.raises(ValueError, match="embedded ChromaDB"):
+        client_class(db_dir=tmp_path / "index")
+    assert not (tmp_path / "index").exists()
+
+
+def test_remote_configuration_from_dotenv(tmp_path, monkeypatch, no_network):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("CHROMA_API_IMPL=chromadb.api.fastapi.FastAPI\n")
+    monkeypatch.setattr("rag.indexer.chromadb.PersistentClient",
+                        lambda **kwargs: pytest.fail("Chroma client opened before configuration check"))
+    with pytest.raises(ValueError, match="embedded ChromaDB"):
+        DocumentIndexer(db_dir=tmp_path / "index")
+
+
+def test_reopen_embedded_index(rig):
+    source, catalog, indexer, retriever = rig
+    root = source.parent.parent
+    register(source, catalog, root)
+    assert indexer.index_directory()["indexed_units"] == 1
+    indexer.client.close()
+    retriever.client.close()
+
+    reopened = DocumentRetriever(db_dir=root / "index", docs_dir=source.parent,
+                                 catalog_path=catalog, repository_root=root,
+                                 embedding_function=LocalEmbedding())
+    try:
+        card, = reopened.search("neutral", reviewed_only=True)
+        assert card.content == source.read_text().strip()
+    finally:
+        reopened.client.close()
+
+
 def test_missing_legacy_only_and_valid_empty(rig):
     source, catalog, indexer, retriever = rig
     indexer.client.create_collection("field_docs", embedding_function=LocalEmbedding()).add(

@@ -1,5 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
+from starlette.routing import Mount
+from starlette.staticfiles import StaticFiles
 import sys
 from pathlib import Path
 
@@ -9,6 +11,19 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from web.app import app
 
 client = TestClient(app)
+
+
+def test_dashboard_has_no_chroma_http_service():
+    with TestClient(app) as dashboard:
+        schema = dashboard.get("/openapi.json").json()
+        assert "/api/safetask/incident" in schema["paths"]
+        assert all(isinstance(route.app, StaticFiles) for route in app.routes
+                   if isinstance(route, Mount))
+        for prefix in ("/api/v1", "/api/v2"):
+            heartbeat = f"{prefix}/heartbeat"
+            assert heartbeat not in schema["paths"]
+            assert dashboard.get(heartbeat).status_code == 404
+
 
 def test_index_route():
     # It might return a 404 or point to a static file depending on if static is built
