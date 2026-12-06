@@ -1,3 +1,4 @@
+import hashlib
 import json
 import pytest
 from rag.indexer import COLLECTION_NAME, DocumentIndexer
@@ -129,12 +130,24 @@ def test_pdf_units_keep_current_hash_page_and_review(rig):
         writer.drawString(50, 700, f"Neutral source page {page + 1}")
         writer.showPage()
     writer.save()
-    register(pdf, catalog, pdf.parent.parent)
+    review = register(pdf, catalog, pdf.parent.parent)
     assert indexer.index_directory()["indexed_units"] == 2
     cards = retriever.search("neutral", n_results=2, reviewed_only=True)
-    assert {card.metadata.page for card in cards} == {1, 2}
-    assert len({card.metadata.provenance.content_sha256 for card in cards}) == 1
-    assert all(str(card.metadata.page) in card.content for card in cards)
+    assert {card.metadata.page: card.content for card in cards} == {
+        1: "Neutral source page 1",
+        2: "Neutral source page 2",
+    }
+    expected_hash = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    for card in cards:
+        assert card.metadata.provenance.content_sha256 == expected_hash
+        assert card.metadata.provenance.review_id == review["review_id"]
+        assert card.metadata.provenance.review_status == "reviewed"
+
+    replacement = canvas.Canvas(str(pdf))
+    replacement.drawString(50, 700, "Replacement document")
+    replacement.showPage()
+    replacement.save()
+    assert retriever.search("neutral", n_results=2, reviewed_only=True) == []
 
 
 def test_rebuild_during_query_fails_closed(rig, monkeypatch):
