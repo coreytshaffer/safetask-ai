@@ -1,7 +1,7 @@
 # Focused A01/A02 runtime and deterministic Python verification dependencies.
 # Full vision/GIS/LLM application dependencies remain in their existing files.
 chromadb==1.5.9
-fastapi==0.141.1
+fastapi==0.163.2
 python-multipart>=0.0.22
 PyYAML>=6,<7
 pypdf>=7.1.1
