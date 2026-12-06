@@ -1,6 +1,10 @@
 # CR-ST-035 — Require `pypdf>=7.1.1`
 
-**Status.** Corey Shaffer approved the design and acceptance criteria and authorized this documentation PR for review. Implementation and merge each await separate approval. Production exposure remains unverified.
+**Status.** Implementation merged and verified on `master`. Production exposure remains unverified.
+
+**Approval and merge.** Corey Shaffer approved the design and all three acceptance criteria, then separately authorized implementation. After reviewing SafeTask PR #10, he explicitly approved merging commit `2f4ac1a`. PR #10 merged into `master` as `b0b166b`. The merge commit’s file tree exactly matched the approved commit. [PR #10](https://github.com/coreytshaffer/safetask-ai/pull/10) · [Merge commit](https://github.com/coreytshaffer/safetask-ai/commit/b0b166be1afdc619e944a0d0772c27f2ae393789)
+
+**Verification on `master`.** Both the provenance and dashboard manifests require `pypdf>=7.1.1`. A fresh Windows provenance environment using Python 3.12.16 and exactly `pypdf 7.1.1` passed `python -m pip check`. All 17 retrieval tests passed against the merged file tree. The PDF regression verified two indexed pages, their expected text and page numbers, the source SHA-256, and the registered review identity. After the PDF was replaced at the same path without rebuilding the index, reviewed-only search returned zero pages. GitHub reported no hosted checks for the merge commit. [Provenance manifest](https://github.com/coreytshaffer/safetask-ai/blob/b0b166be1afdc619e944a0d0772c27f2ae393789/requirements-provenance.txt#L7) · [Dashboard manifest](https://github.com/coreytshaffer/safetask-ai/blob/b0b166be1afdc619e944a0d0772c27f2ae393789/requirements-safetask.txt#L4) · [PDF regression](https://github.com/coreytshaffer/safetask-ai/blob/b0b166be1afdc619e944a0d0772c27f2ae393789/tests/test_retrieval_boundary.py#L123-L150)
 
 **Reason for change.** Both SafeTask dependency manifests permit versions affected by CVE-2026-145060. The Windows smoke-test environment for `master` at `321b1eb` has `pypdf 7.1.0` installed. SafeTask uses `pypdf` to extract text during indexing and to reread source PDFs during retrieval. The maintainer identifies `7.1.1` as the first fixed release. [Maintainer advisory](https://github.com/py-pdf/pypdf/security/advisories/GHSA-5chg-c4f3-fw2p)
 
